@@ -177,6 +177,8 @@ button {
   height: 100%;
   border-radius: 999px;
   background: var(--blue);
+  /* 너비 대신 밀어내기로 채운다: 끝의 둥근 모양이 찌그러지지 않는다 */
+  transition: transform var(--dur-state) var(--ease-out);
 }
 
 .btn {
@@ -318,9 +320,7 @@ button {
   padding: var(--pad-card);
   box-shadow: var(--shadow-card);
   border: 2px solid transparent;
-  transition: transform 0.15s ease;
 }
-.lesson-card:hover { transform: translateY(-2px); }
 .lesson-card__top {
   display: flex;
   align-items: center;
@@ -336,10 +336,6 @@ button {
 }
 .lesson-card--current { border-color: var(--blue); }
 .lesson-card--current .lesson-card__top { color: var(--blue); }
-
-@media (prefers-reduced-motion: reduce) {
-  .lesson-card { transition: none; }
-}
 
 @media (max-width: 1100px) {
   .lesson-grid { grid-template-columns: repeat(2, 1fr); }
@@ -661,7 +657,7 @@ button {
   font-weight: 600;
   color: var(--label-secondary);
 }
-.option__label { flex: 1; min-width: 0; }
+.option__label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 
 .option--picked,
 .option--picked:hover {
@@ -757,14 +753,8 @@ button {
   border-radius: 20px;
   overflow: hidden;
 }
-.result-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 18px;
-  position: relative;
-}
-.result-row + .result-row::before {
+.result-item { position: relative; }
+.result-item + .result-item::before {
   content: '';
   position: absolute;
   top: 0;
@@ -773,10 +763,168 @@ button {
   height: 1px;
   background: var(--separator);
 }
+.result-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  cursor: pointer;
+  list-style: none;
+}
+.result-row::-webkit-details-marker { display: none; }
+.result-row:focus-visible { outline-offset: -3px; }
 .result-row__text {
   flex: 1;
   min-width: 0;
+}
+.result-row__chevron {
+  width: 12px;
+  font-size: 20px;
+  text-align: center;
+}
+details[open] > .result-row .result-row__chevron { transform: rotate(90deg); }
+.option--static,
+.option--static:hover { cursor: default; background: var(--card); }
+.option--static { padding: 12px 14px; gap: 10px; }
+.option__tag { flex-shrink: 0; }
+.option--answer,
+.option--answer:hover {
+  padding: 11px 13px;
+  border: 2px solid var(--green);
+  background: var(--green-soft);
+}
+.option--answer .option__tag { color: var(--green); }
+.option--mine-wrong,
+.option--mine-wrong:hover {
+  padding: 11px 13px;
+  border: 2px solid var(--red);
+}
+.option--mine-wrong .option__tag { color: var(--red); }
+.option.option--static:active { transform: none; }
+
+.result-detail {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 10px;
+  min-width: 0;
+  padding: 0 18px 18px;
+}
+
+/* ---------- 움직임 ----------
+   시간·곡선은 tokens.css. transform과 opacity만 움직인다.
+   움직임 줄이기 설정이면 tokens.css가 --rise, --press-scale을 0/1로 바꿔 투명도 변화만 남는다. */
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise));
+  }
+}
+
+/* 화면·단계 등장: 내용이 순간이동하지 않게 */
+.enter {
+  animation: rise var(--dur-enter) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+
+/* 누름 반응 */
+.btn,
+.option,
+.lesson-card {
+  transition: transform var(--dur-press) var(--ease-out);
+}
+.btn:active:not(:disabled) { transform: scale(var(--press-scale)); }
+.option:active,
+.lesson-card:active { transform: scale(0.99); }
+
+@media (hover: hover) and (pointer: fine) {
+  .lesson-card:hover { transform: translateY(calc(var(--rise) / -4)); }
+  .lesson-card:hover:active { transform: translateY(calc(var(--rise) / -4)) scale(0.99); }
+}
+
+/* 보기 선택: 고른 표시가 톡 들어온다 */
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+img.option__radio { animation: pop 160ms var(--ease-out); }
+
+/* 결과: 점수와 맞힘 점이 차례로 */
+.score__num {
+  display: inline-block;
+  animation: pop var(--dur-state) var(--ease-out) 80ms both;
+}
+.dot {
+  animation: pop var(--dur-enter) var(--ease-out) both;
+  animation-delay: calc(200ms + var(--i, 0) * var(--stagger));
+}
+
+/* 흐름 그림: 인자 → 화살표 → 함수 → 화살표 → 반환값 순서로 나타난다.
+   UI 전환이 아니라 설명이라 전체가 300ms를 넘는다. */
+.flow--wait .flow__part { opacity: 0; }
+.flow--play .flow__part {
+  animation: rise var(--dur-enter) var(--ease-out) both;
+  animation-delay: calc(var(--flow-delay, 0ms) + var(--step) * var(--flow-step));
+}
+@keyframes draw-x {
+  from { opacity: 0; transform: scaleX(0); }
+}
+@keyframes draw-y {
+  from { opacity: 0; transform: scaleY(0); }
+}
+.flow__arrow { transform-origin: left center; }
+.flow--play .flow__arrow { animation-name: draw-x; }
+.flow--play .flow__fn { animation-name: pop-soft; }
+.flow--play .flow__out { animation-name: pop-soft; animation-duration: var(--dur-state); }
+@keyframes pop-soft {
+  from {
+    opacity: 0;
+    transform: scale(var(--pop-from, 0.94));
+  }
+}
+
+@media (max-width: 767px) {
+  .flow__arrow { transform-origin: center top; }
+  .flow--play .flow__arrow { animation-name: draw-y; }
+}
+
+/* 코드 타이핑: 줄마다 왼쪽부터 글자 수만큼 끊어서 드러낸다(고정폭 글꼴이라 한 칸 = 한 글자).
+   clip-path는 자리를 바꾸지 않아 아래 내용이 밀리지 않는다.
+   가리는 것은 재생 전(wait)과 재생 중뿐이고, 끝나면 원래 모습이다. */
+.code__line { display: inline-block; }
+.code--wait .code__line { clip-path: inset(0 100% 0 0); }
+@keyframes type {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.code--play .code__line {
+  animation: type var(--dur) steps(var(--steps), end) var(--delay) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .code--wait .code__line { clip-path: none; }
+  .code--play .code__line { animation: none; }
+  /* 코드가 바로 보이므로 그림도 타이핑을 기다리지 않는다 */
+  .flow--play .flow__part { animation-delay: calc(var(--step) * var(--flow-step)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --pop-from: 1; }
+  img.option__radio,
+  .score__num,
+  .dot { animation-name: fade; }
+  .flow--play .flow__arrow { animation-name: fade; }
+  .option:active,
+  .lesson-card:active,
+  .lesson-card:hover:active { transform: none; }
+}
+@keyframes fade {
+  from { opacity: 0; }
 }

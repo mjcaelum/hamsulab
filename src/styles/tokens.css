@@ -30,6 +30,16 @@
   --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Apple SD Gothic Neo', 'Pretendard', 'Malgun Gothic', sans-serif;
   --font-code: 'JetBrains Mono', ui-monospace, Consolas, monospace;
 
+  /* 움직임: 곡선과 시간 (animate 스킬 표 기준) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --dur-press: 120ms;
+  --dur-enter: 240ms;
+  --dur-state: 280ms;
+  --stagger: 40ms;
+  --flow-step: 160ms; /* 흐름 그림 단계 사이 간격 */
+  --rise: 8px; /* 등장할 때 올라오는 거리 */
+  --press-scale: 0.97;
+
   --gutter: 120px;
   --topbar-h: 64px;
 }
@@ -38,5 +48,13 @@
   :root {
     --gutter: 16px;
     --topbar-h: 56px;
+  }
+}
+
+/* 움직임 줄이기: 위치·크기 변화는 없애고 투명도 변화만 남긴다 */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --rise: 0px;
+    --press-scale: 1;
   }
 }

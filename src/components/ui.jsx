@@ -1,3 +1,4 @@
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import done from '../assets/status-done.svg'
 import current from '../assets/status-current.svg'
@@ -5,6 +6,7 @@ import wrong from '../assets/status-wrong.svg'
 import dotRed from '../assets/dot-red.svg'
 import dotYellow from '../assets/dot-yellow.svg'
 import dotGreen from '../assets/dot-green.svg'
+import { typingPlan } from '../lib/typing.js'
 import { describeVisual, valueKind } from '../lib/visual.js'
 
 const ICONS = {
@@ -26,7 +28,7 @@ export function ProgressBar({ value, label }) {
   const pct = Math.round(Math.min(Math.max(value, 0), 1) * 100)
   return (
     <div className="progress" role="progressbar" aria-label={label} aria-valuenow={pct} aria-valuemin="0" aria-valuemax="100">
-      <div className="progress__fill" style={{ width: `${pct}%` }} />
+      <div className="progress__fill" style={{ transform: `translateX(${pct - 100}%)` }} />
     </div>
   )
 }
@@ -42,15 +44,64 @@ export function CodeHeader() {
   )
 }
 
-export function CodeBlock({ code }) {
+// typing이면 화면에 들어올 때 한 번 줄 순서대로 쳐지듯 나타난다.
+// 전체 코드는 처음부터 DOM에 있고(낭독·복사 가능), clip-path로 보이는 것만 가린다.
+export function CodeBlock({ code, typing = false }) {
+  const [ref, phase] = useInView(typing)
+  if (!typing) {
+    return (
+      <div className="code">
+        <CodeHeader />
+        <pre className="code__body">
+          <code>{code}</code>
+        </pre>
+      </div>
+    )
+  }
+  const { lines } = typingPlan(code)
   return (
-    <div className="code">
+    <div ref={ref} className={`code code--typing code--${phase}`}>
       <CodeHeader />
       <pre className="code__body">
-        <code>{code}</code>
+        <code>
+          {lines.map((l, i) => (
+            <Fragment key={i}>
+              {i > 0 && '\n'}
+              <span
+                className="code__line"
+                style={{ '--steps': Math.max(l.text.length, 1), '--delay': `${l.delay}ms`, '--dur': `${l.dur}ms` }}
+              >
+                {l.text}
+              </span>
+            </Fragment>
+          ))}
+        </code>
       </pre>
     </div>
   )
+}
+
+// 요소가 화면에 들어오면 'play'. 관찰을 못 하면 바로 'play'(가려진 채 남지 않게).
+function useInView(enabled = true) {
+  const ref = useRef(null)
+  const [phase, setPhase] = useState(() => (enabled && typeof IntersectionObserver !== 'undefined' ? 'wait' : 'play'))
+
+  useEffect(() => {
+    if (phase !== 'wait') return
+    try {
+      const io = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting) setPhase('play')
+      }, { rootMargin: '0px 0px -15% 0px' }) // 아무리 큰 블록도 윗부분이 들어오면 시작
+      io.observe(ref.current)
+      return () => io.disconnect()
+    } catch {
+      // 관찰을 못 하면 곧바로 보여 준다(가려진 채 남지 않게)
+      const t = setTimeout(() => setPhase('play'))
+      return () => clearTimeout(t)
+    }
+  }, [phase])
+
+  return [ref, phase]
 }
 
 export function TopBar({ doneCount, total }) {
@@ -78,10 +129,20 @@ export function TopBar({ doneCount, total }) {
 }
 
 // 인자 → 함수 상자 → 반환값 흐름 그림. 그림은 숨기고 글 설명을 대신 읽힌다.
-export function FlowVisual({ visual }) {
+// 화면에 들어올 때 한 번, 왼쪽부터 순서대로 나타난다(--step이 순서).
+export function FlowVisual({ visual, delay = 0 }) {
+  const [ref, phase] = useInView()
+
+  const step = (n) => ({ '--step': n })
   return (
-    <figure className="flow" role="img" aria-label={describeVisual(visual)}>
-      <div className="flow__inputs">
+    <figure
+      ref={ref}
+      className={`flow flow--${phase}`}
+      style={{ '--flow-delay': `${delay}ms` }}
+      role="img"
+      aria-label={describeVisual(visual)}
+    >
+      <div className="flow__inputs flow__part" style={step(0)}>
         {!visual.inputs?.length && <span className="footnote secondary">인자 없음</span>}
         {(visual.inputs ?? []).map((input) => (
           <div key={input.name} className="flow__arg">
@@ -90,13 +151,13 @@ export function FlowVisual({ visual }) {
           </div>
         ))}
       </div>
-      <span className="flow__arrow" aria-hidden="true" />
-      <div className="flow__fn">
+      <span className="flow__arrow flow__part" style={step(1)} aria-hidden="true" />
+      <div className="flow__fn flow__part" style={step(2)}>
         <span className="caption semibold">함수</span>
         <span className="flow__fn-name">{visual.fn}()</span>
       </div>
-      <span className="flow__arrow" aria-hidden="true" />
-      <div className="flow__arg">
+      <span className="flow__arrow flow__part" style={step(3)} aria-hidden="true" />
+      <div className="flow__arg flow__out flow__part" style={step(4)}>
         <span className="caption semibold secondary">return</span>
         <span className="flow__value flow__value--out">{visual.output}</span>
       </div>

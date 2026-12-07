@@ -1,5 +1,6 @@
 import { Link, Navigate, useLocation } from 'react-router-dom'
-import { StatusIcon } from '../components/ui.jsx'
+import { MARKS } from '../components/marks.js'
+import { CodeBlock, StatusIcon } from '../components/ui.jsx'
 import { quiz } from '../data/quiz.js'
 import { grade } from '../lib/grade.js'
 
@@ -18,7 +19,7 @@ export default function Result() {
 
   return (
     <div className="page page--narrow">
-      <section className="card score-card">
+      <section className="card score-card enter">
         <p className="footnote semibold secondary">최종 퀴즈 결과</p>
         <p className="score">
           <span className="score__num">{score}</span>
@@ -28,8 +29,8 @@ export default function Result() {
           {quiz.length}문제 중 {correctCount}문제를 맞혔어요. {cheer(correctCount, quiz.length)}
         </p>
         <div className="dots" aria-hidden="true">
-          {results.map((r) => (
-            <span key={r.id} className={`dot ${r.correct ? 'dot--right' : 'dot--wrong'}`} />
+          {results.map((r, i) => (
+            <span key={r.id} style={{ '--i': i }} className={`dot ${r.correct ? 'dot--right' : 'dot--wrong'}`} />
           ))}
         </div>
         {state.saved ? (
@@ -46,18 +47,51 @@ export default function Result() {
       </section>
 
       <h2 className="title3 list-title">문제별 해설</h2>
-      <ol className="card result-list">
+      <ol className="card result-list enter" style={{ '--i': 2 }}>
         {results.map((r, i) => (
-          <li key={r.id} className="result-row">
-            <span className="subheadline semibold secondary">Q{i + 1}</span>
-            <div className="result-row__text">
-              <p className="body semibold">{r.topic}</p>
-              <p className="subheadline secondary">{r.explanation}</p>
-              <p className="footnote secondary">
-                {r.correct ? '' : `내 답: ${r.options[r.picked] ?? '고르지 않음'} · `}정답: {r.options[r.answer]}
-              </p>
-            </div>
-            <StatusIcon type={r.correct ? 'done' : 'wrong'} />
+          <li key={r.id} className="result-item">
+            {/* 틀린 문제는 펼쳐 두고, 맞힌 문제는 접어 둔다 */}
+            <details open={!r.correct}>
+              <summary className="result-row">
+                <span className="subheadline semibold secondary">Q{i + 1}</span>
+                <span className="result-row__text body semibold">{r.topic}</span>
+                <StatusIcon type={r.correct ? 'done' : 'wrong'} />
+                <span className="result-row__chevron secondary" aria-hidden="true">
+                  ›
+                </span>
+              </summary>
+              <div className="result-detail">
+                <p className="callout">{r.question}</p>
+                {r.code && <CodeBlock code={r.code} />}
+                <ol className="options" aria-label={`Q${i + 1} 보기`}>
+                  {r.options.map((opt, j) => {
+                    const isAnswer = j === r.answer
+                    const isPicked = j === r.picked
+                    const tone = isAnswer ? ' option--answer' : isPicked ? ' option--mine-wrong' : ''
+                    return (
+                      <li key={j} className={`option option--static${tone}`}>
+                        <span className="option__mark" aria-hidden="true">
+                          {MARKS[j]}
+                        </span>
+                        <span className="option__label">{opt}</span>
+                        {(isAnswer || isPicked) && (
+                          <span className="option__tag caption semibold">
+                            {[isAnswer && '정답', isPicked && '내가 고른 답'].filter(Boolean).join(' · ')}
+                          </span>
+                        )}
+                        {(isAnswer || isPicked) && (
+                          <span aria-hidden="true">
+                            <StatusIcon type={isAnswer ? 'done' : 'wrong'} size={20} />
+                          </span>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ol>
+                {r.picked === undefined && <p className="footnote secondary">이 문제는 답을 고르지 않았어요.</p>}
+                <p className="subheadline secondary">{r.explanation}</p>
+              </div>
+            </details>
           </li>
         ))}
       </ol>

@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import radioOn from '../assets/radio-on.svg'
+import { MARKS } from '../components/marks.js'
 import { CodeBlock, ProgressBar } from '../components/ui.jsx'
 import { quiz } from '../data/quiz.js'
 import { grade, isFilled } from '../lib/grade.js'
 import { sendToSheet } from '../lib/sheet.js'
 
-const MARKS = ['①', '②', '③', '④']
 const INFO_FIELDS = [
   ['studentId', '학번', 'numeric'],
   ['name', '이름', 'text'],
@@ -51,30 +51,32 @@ export default function Quiz({ progress, setProgress }) {
         <ProgressBar value={barValue} label="퀴즈 진행" />
       </div>
 
-      {step === INFO ? (
-        <TextStep
-          title="응시자 정보"
-          help="결과를 구글 시트에 저장할 때 함께 적혀요. 모두 입력해 주세요."
-          fields={INFO_FIELDS.map(([key, label, inputMode]) => ({ key, label, inputMode, value: info[key] }))}
-          onChange={(key, v) => setInfo({ ...info, [key]: v })}
-          onBack={null}
-          nextLabel="퀴즈 시작 ›"
-          onNext={() => setStep(0)}
-        />
-      ) : step === COMMENTS ? (
-        <TextStep
-          title="칭찬 코멘트"
-          help="이 웹앱에서 좋았던 점을 두 가지 적어 주세요."
-          fields={comments.map((value, i) => ({ key: i, label: `칭찬 ${i + 1}`, multiline: true, value }))}
-          onChange={(i, v) => setComments(Object.assign([...comments], { [i]: v }))}
-          onBack={() => setStep(quiz.length - 1)}
-          nextLabel={submitting ? '제출 중…' : '제출하기'}
-          busy={submitting}
-          onNext={submit}
-        />
-      ) : (
-        <Question key={step} index={step} picked={picks[step]} onPick={(i) => setPicks(Object.assign([...picks], { [step]: i }))} onMove={setStep} />
-      )}
+      <div key={step} className="step enter">
+        {step === INFO ? (
+          <TextStep
+            title="응시자 정보"
+            help="결과를 구글 시트에 저장할 때 함께 적혀요. 모두 입력해 주세요."
+            fields={INFO_FIELDS.map(([key, label, inputMode]) => ({ key, label, inputMode, value: info[key] }))}
+            onChange={(key, v) => setInfo({ ...info, [key]: v })}
+            onBack={null}
+            nextLabel="퀴즈 시작 ›"
+            onNext={() => setStep(0)}
+          />
+        ) : step === COMMENTS ? (
+          <TextStep
+            title="칭찬 코멘트"
+            help="이 웹앱에서 좋았던 점을 두 가지 적어 주세요."
+            fields={comments.map((value, i) => ({ key: i, label: `칭찬 ${i + 1}`, multiline: true, value }))}
+            onChange={(i, v) => setComments(Object.assign([...comments], { [i]: v }))}
+            onBack={() => setStep(quiz.length - 1)}
+            nextLabel={submitting ? '제출 중…' : '제출하기'}
+            busy={submitting}
+            onNext={submit}
+          />
+        ) : (
+          <Question index={step} picked={picks[step]} onPick={(i) => setPicks(Object.assign([...picks], { [step]: i }))} onMove={setStep} />
+        )}
+      </div>
 
       <p className="footnote tertiary center">
         제출하면 학번·이름·학과, 문항별 점수, 총점, 코멘트가 구글 시트에 저장돼요

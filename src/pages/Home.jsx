@@ -29,7 +29,7 @@ export default function Home({ status }) {
 
   return (
     <div className="page page--home">
-      <section className="hero">
+      <section className="hero enter">
         <div className="hero__text">
           <p className="eyebrow">PYTHON 함수 기초</p>
           <h1 className="large-title">
@@ -69,10 +69,10 @@ export default function Home({ status }) {
           </span>
         </div>
         <ul className="lesson-grid">
-          {items.map((item) => {
+          {items.map((item, i) => {
             const s = statuses[item.id]
             return (
-              <li key={item.id}>
+              <li key={item.id} className="enter" style={{ '--i': i }}>
                 <Link to={item.to} className={`card lesson-card lesson-card--${s}`}>
                   <span className="lesson-card__top">
                     <span className="caption semibold">{item.level}</span>

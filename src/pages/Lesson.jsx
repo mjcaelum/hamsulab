@@ -4,6 +4,7 @@ import { CodeBlock, CodeHeader, FlowVisual, ProgressBar, StatusIcon } from '../c
 import { lessons } from '../data/lessons.js'
 import { markLessonDone, QUIZ_ID } from '../lib/progress.js'
 import { isPythonLoaded, runPython } from '../lib/python.js'
+import { typingPlan } from '../lib/typing.js'
 
 export default function Lesson({ status, progress, setProgress }) {
   const { id } = useParams()
@@ -41,7 +42,7 @@ export default function Lesson({ status, progress, setProgress }) {
         </div>
       </aside>
 
-      <div className="lesson-content">
+      <div key={lesson.id} className="lesson-content enter">
         <div className="stepper">
           <div className="row-between subheadline">
             <Link to="/" className="semibold blue">
@@ -68,8 +69,9 @@ export default function Lesson({ status, progress, setProgress }) {
                 {p}
               </p>
             ))}
-            {s.code && <CodeBlock code={s.code} />}
-            {s.visual && <FlowVisual visual={s.visual} />}
+            {s.code && <CodeBlock code={s.code} typing />}
+            {/* 같은 섹션의 코드가 다 쳐진 뒤에 그림이 시작한다 */}
+            {s.visual && <FlowVisual visual={s.visual} delay={s.code ? typingPlan(s.code).total : 0} />}
             {s.tip && (
               <div className="tip">
                 <p className="subheadline semibold blue">{s.tip.title}</p>
@@ -81,7 +83,7 @@ export default function Lesson({ status, progress, setProgress }) {
                 {s.compare.map((c) => (
                   <div key={c.label} className="compare__item">
                     <p className="subheadline semibold secondary">{c.label}</p>
-                    <CodeBlock code={c.code} />
+                    <CodeBlock code={c.code} typing />
                   </div>
                 ))}
               </div>

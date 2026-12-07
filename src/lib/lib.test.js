@@ -3,6 +3,7 @@ import { grade, isFilled } from './grade.js'
 import { itemStatuses, markLessonDone, parseProgress } from './progress.js'
 import { lastErrorLine } from './python.js'
 import { describeVisual, valueKind } from './visual.js'
+import { TYPING_TOTAL_MS, typingPlan } from './typing.js'
 
 const ids = ['intro', 'params', 'return', 'default', 'swap', 'collections']
 
@@ -89,5 +90,17 @@ describe('lastErrorLine', () => {
   it('트레이스백의 마지막 줄', () => {
     const msg = 'Traceback (most recent call last):\n  File "<exec>", line 1, in <module>\nNameError: name \'x\' is not defined\n'
     expect(lastErrorLine(msg)).toBe("NameError: name 'x' is not defined")
+  })
+})
+
+describe('typingPlan', () => {
+  it('줄 순서대로 이어서 시작하고, 짧은 코드는 글자당 35ms', () => {
+    const { lines, total } = typingPlan('ab\n\ncd')
+    expect(lines.map((l) => l.delay)).toEqual([0, 70, 70])
+    expect(lines.map((l) => l.dur)).toEqual([70, 0, 70])
+    expect(total).toBe(140)
+  })
+  it('긴 코드도 정해진 시간 안에 끝난다', () => {
+    expect(typingPlan('x'.repeat(5000)).total).toBe(TYPING_TOTAL_MS)
   })
 })
