@@ -1,16 +1,15 @@
 import { Link } from 'react-router-dom'
 import done from '../assets/status-done.svg'
 import current from '../assets/status-current.svg'
-import locked from '../assets/status-locked.svg'
 import wrong from '../assets/status-wrong.svg'
 import dotRed from '../assets/dot-red.svg'
 import dotYellow from '../assets/dot-yellow.svg'
 import dotGreen from '../assets/dot-green.svg'
+import { describeVisual, valueKind } from '../lib/visual.js'
 
 const ICONS = {
   done: [done, '완료'],
-  current: [current, '학습중'],
-  locked: [locked, '잠김'],
+  current: [current, '학습 가능'],
   wrong: [wrong, '오답'],
 }
 
@@ -76,4 +75,59 @@ export function TopBar({ doneCount, total }) {
       </nav>
     </header>
   )
+}
+
+// 인자 → 함수 상자 → 반환값 흐름 그림. 그림은 숨기고 글 설명을 대신 읽힌다.
+export function FlowVisual({ visual }) {
+  return (
+    <figure className="flow" role="img" aria-label={describeVisual(visual)}>
+      <div className="flow__inputs">
+        {!visual.inputs?.length && <span className="footnote secondary">인자 없음</span>}
+        {(visual.inputs ?? []).map((input) => (
+          <div key={input.name} className="flow__arg">
+            <span className="caption semibold secondary">{input.name}</span>
+            <FlowValue value={input.value} />
+          </div>
+        ))}
+      </div>
+      <span className="flow__arrow" aria-hidden="true" />
+      <div className="flow__fn">
+        <span className="caption semibold">함수</span>
+        <span className="flow__fn-name">{visual.fn}()</span>
+      </div>
+      <span className="flow__arrow" aria-hidden="true" />
+      <div className="flow__arg">
+        <span className="caption semibold secondary">return</span>
+        <span className="flow__value flow__value--out">{visual.output}</span>
+      </div>
+    </figure>
+  )
+}
+
+function FlowValue({ value }) {
+  const kind = valueKind(value)
+  if (kind === 'list') {
+    return (
+      <span className="flow__list">
+        {value.map((v, i) => (
+          <span key={i} className="flow__cell">
+            <span className="flow__value">{v}</span>
+            <span className="flow__index">{i}</span>
+          </span>
+        ))}
+      </span>
+    )
+  }
+  if (kind === 'dict') {
+    return (
+      <span className="flow__dict">
+        {Object.entries(value).map(([k, v]) => (
+          <span key={k} className="flow__pair">
+            <span className="flow__key">{k}</span>→<span className="flow__value">{v}</span>
+          </span>
+        ))}
+      </span>
+    )
+  }
+  return <span className="flow__value">{value}</span>
 }

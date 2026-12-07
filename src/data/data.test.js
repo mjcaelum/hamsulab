@@ -5,9 +5,34 @@ import { quiz } from './quiz.js'
 const isText = (v) => typeof v === 'string' && v.trim().length > 0
 
 describe('lessons', () => {
-  it('레슨 5개가 정해진 순서와 레벨로 있다', () => {
-    expect(lessons.map((l) => l.id)).toEqual(['intro', 'params', 'return', 'default', 'swap'])
-    expect(lessons.map((l) => l.level)).toEqual([0, 1, 2, 3, 4])
+  it('레슨 6개가 정해진 순서와 레벨로 있다', () => {
+    expect(lessons.map((l) => l.id)).toEqual(['intro', 'params', 'return', 'default', 'swap', 'collections'])
+    expect(lessons.map((l) => l.level)).toEqual([0, 1, 2, 3, 4, 5])
+  })
+
+  it.each(lessons)('$id: 흐름 그림이 최소 1개 있고 형식이 맞다', (l) => {
+    const visuals = l.sections.filter((s) => 'visual' in s).map((s) => s.visual)
+    expect(visuals.length).toBeGreaterThan(0)
+    for (const v of visuals) {
+      expect(isText(v.fn) && isText(v.output)).toBe(true)
+      expect(Array.isArray(v.inputs)).toBe(true)
+      for (const i of v.inputs) {
+        expect(isText(i.name)).toBe(true)
+        const val = i.value
+        if (Array.isArray(val)) expect(val.length > 0 && val.every(isText)).toBe(true)
+        else if (typeof val === 'object') expect(Object.values(val).length > 0 && Object.values(val).every(isText)).toBe(true)
+        else expect(isText(val)).toBe(true)
+      }
+    }
+  })
+
+  it('collections 레슨에 리스트 그림과 딕셔너리 그림이 있다', () => {
+    const values = lessons
+      .find((l) => l.id === 'collections')
+      .sections.flatMap((s) => s.visual?.inputs ?? [])
+      .map((i) => i.value)
+    expect(values.some(Array.isArray)).toBe(true)
+    expect(values.some((v) => v && typeof v === 'object' && !Array.isArray(v))).toBe(true)
   })
 
   it.each(lessons)('$id: 필수 글자 칸과 실습이 있다', (l) => {
@@ -49,8 +74,8 @@ describe('quiz', () => {
     expect(quiz.map((q) => q.id)).toEqual(['q1', 'q2', 'q3', 'q4', 'q5'])
   })
 
-  it('정답 보기가 기획서 5절과 같다', () => {
-    expect(quiz.map((q) => q.options[q.answer])).toEqual(['8', '6, None', '반가워 철수', 'def f(a=1, b)', '1 2'])
+  it('정답 보기가 기획서 5절(4번은 0절)과 같다', () => {
+    expect(quiz.map((q) => q.options[q.answer])).toEqual(['8', '6, None', '반가워 철수', '10', '1 2'])
   })
 
   it('정답 위치가 한 곳에 몰려 있지 않다', () => {

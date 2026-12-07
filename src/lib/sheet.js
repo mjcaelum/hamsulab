@@ -1,4 +1,4 @@
-// 구글시트(Apps Script 웹앱)로 { answers, score }를 보낸다. 성공하면 true.
+// 구글시트(Apps Script 웹앱)로 { studentId, name, dept, scores, score, comments }를 보낸다. 성공하면 true.
 export async function sendToSheet(payload, url = import.meta.env.VITE_SHEET_URL) {
   if (!url) return false
   try {

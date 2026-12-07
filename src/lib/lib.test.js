@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { grade } from './grade.js'
+import { grade, isFilled } from './grade.js'
 import { itemStatuses, markLessonDone, parseProgress } from './progress.js'
 import { lastErrorLine } from './python.js'
+import { describeVisual, valueKind } from './visual.js'
 
-const ids = ['intro', 'params', 'return', 'default', 'swap']
+const ids = ['intro', 'params', 'return', 'default', 'swap', 'collections']
 
 describe('parseProgress', () => {
   it('읽을 수 있는 값은 그대로', () => {
@@ -17,14 +18,14 @@ describe('parseProgress', () => {
 })
 
 describe('itemStatuses', () => {
-  it('완료 / 학습중 / 잠김', () => {
+  it('완료 / 열림 (잠김 없음)', () => {
     const r = itemStatuses(ids, { done: ['intro', 'params'], quizDone: false })
     expect(r.statuses).toEqual({
-      intro: 'done', params: 'done', return: 'current', default: 'locked', swap: 'locked', quiz: 'locked',
+      intro: 'done', params: 'done', return: 'current', default: 'current', swap: 'current', collections: 'current', quiz: 'current',
     })
     expect(r.current).toBe('return')
     expect(r.doneCount).toBe(2)
-    expect(r.total).toBe(6)
+    expect(r.total).toBe(ids.length + 1)
   })
   it('건너뛰어 완료한 항목도 완료로 세고, 학습중은 완료 안 된 첫 항목', () => {
     const r = itemStatuses(ids, { done: ['swap', 'unknown'], quizDone: true })
@@ -36,7 +37,7 @@ describe('itemStatuses', () => {
   it('모두 끝나면 학습중 없음', () => {
     const r = itemStatuses(ids, { done: ids, quizDone: true })
     expect(r.current).toBeUndefined()
-    expect(r.doneCount).toBe(6)
+    expect(r.doneCount).toBe(ids.length + 1)
   })
   it('markLessonDone은 중복 없이 추가', () => {
     const p = markLessonDone({ done: ['intro'], quizDone: false }, 'intro')
@@ -50,17 +51,37 @@ describe('grade', () => {
     { options: ['6', '8', '24', '오류'], answer: 1 },
     { options: ['a', 'b', 'c', 'd'], answer: 0 },
   ]
-  it('점수와 고른 보기 글자', () => {
+  it('문항별 20점과 합계', () => {
     const r = grade(quiz, [1, 2])
-    expect(r.score).toBe(50)
+    expect(r.scores).toEqual([20, 0])
+    expect(r.score).toBe(20)
     expect(r.correctCount).toBe(1)
-    expect(r.answers).toEqual(['8', 'c'])
     expect(r.results.map((x) => x.correct)).toEqual([true, false])
   })
-  it('안 고른 문제는 빈 글자, 오답', () => {
+  it('안 고른 문제는 0점', () => {
     const r = grade(quiz, [])
+    expect(r.scores).toEqual([0, 0])
     expect(r.score).toBe(0)
-    expect(r.answers).toEqual(['', ''])
+  })
+  it('공백만 있으면 미입력', () => {
+    expect(isFilled('  \t\n')).toBe(false)
+    expect(isFilled(' 홍길동 ')).toBe(true)
+  })
+})
+
+describe('흐름 그림', () => {
+  it('값 종류', () => {
+    expect(valueKind('3')).toBe('value')
+    expect(valueKind(['1', '2'])).toBe('list')
+    expect(valueKind({ a: '1' })).toBe('dict')
+  })
+  it('대체 설명', () => {
+    const text = describeVisual({
+      fn: 'show',
+      inputs: [{ name: 'nums', value: ['1', '2'] }, { name: 'user', value: { name: '"철수"' } }],
+      output: 'None',
+    })
+    expect(text).toBe('show 함수 그림. 넣는 값: nums = 리스트 [1, 2], user = 딕셔너리 {name: "철수"}. 돌려주는 값: None.')
   })
 })
 

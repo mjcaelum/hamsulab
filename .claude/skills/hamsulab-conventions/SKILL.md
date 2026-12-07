@@ -33,8 +33,8 @@ React + Vite(자바스크립트, 타입스크립트 아님), React Router, 일�
 ```js
 export const lessons = [
   {
-    id: 'return',            // URL에 쓰는 영문 슬러그: intro, params, return, default, swap
-    level: 2,                // 0~4, 화면에는 "LESSON 2"로 표시
+    id: 'return',            // URL에 쓰는 영문 슬러그: intro, params, return, default, swap, collections
+    level: 2,                // 0~5, 화면에는 "LESSON 2"로 표시
     title: 'return',         // 카드·목차 제목
     heading: 'return: 결과를 돌려주기',   // 레슨 화면 큰 제목
     description: '결과를 돌려받는 방법, print와의 차이',  // 카드 설명 한 줄
@@ -46,6 +46,15 @@ export const lessons = [
         body: ['문단 1', '문단 2'],            // 일반 텍스트 문자열 배열 (HTML·마크다운 금지)
         code: 'def add(a, b):\n    return a + b', // 선택
         tip: { title: 'print와 return은 달라요', text: '...' }, // 선택
+        visual: {                               // 선택, 흐름 그림 (레슨마다 최소 1개)
+          fn: 'add',                            // 함수 상자에 쓸 이름
+          inputs: [                             // 매개변수 이름과 들어가는 값
+            { name: 'a', value: '3' },          // value가 문자열이면 값 하나
+            { name: 'nums', value: ['1', '2', '3'] },           // 문자열 배열이면 리스트(칸으로 그림)
+            { name: 'user', value: { name: '"철수"', age: '20' } }, // 객체면 딕셔너리(키→값 줄로 그림)
+          ],
+          output: '8',                          // 돌려주는 값(문자열). return이 없으면 'None'
+        },
         compare: [                              // 선택, 정확히 2개
           { label: 'print만 쓴 경우', code: '...' },
           { label: 'return을 쓴 경우', code: '...' },
@@ -73,7 +82,7 @@ export const quiz = [
 ]
 ```
 
-문항 5개의 주제와 정답은 기획서 5절에 고정돼 있다. 정답 위치는 문항마다 섞는다.
+문항 5개의 주제와 정답은 기획서 5절에 고정돼 있다(단 4번은 기획서 0절대로 리스트 매개변수 문제). 정답 위치는 문항마다 섞는다.
 
 ## 화면과 경로
 
@@ -81,22 +90,24 @@ export const quiz = [
 | --- | --- |
 | `/` | 홈 |
 | `/lesson/:id` | 레슨 |
-| `/quiz` | 최종 퀴즈 (한 화면에 한 문제) |
+| `/quiz` | 최종 퀴즈: 응시자 정보(학번·이름·학과) → 한 화면에 한 문제 × 5 → 칭찬 코멘트 2개 → 제출. 입력칸은 모두 필수(공백만 있으면 미입력) |
 | `/result` | 결과 |
 
 Vercel에서 새로고침해도 열리도록 `vercel.json`에 SPA rewrite를 둔다.
 
 ## 진도 저장
 
-localStorage 키 `hamsulab:progress`, 값은 `{"done":["intro","params"],"quizDone":true}`. 전체 항목은 레슨 5개 + 퀴즈 1개 = 6개다. 레슨은 「다음」 버튼을 누르면 완료 처리한다. 상태는 완료 / 학습중(완료되지 않은 첫 항목) / 잠김(그 뒤) 세 가지이고, 잠김은 표시일 뿐 클릭을 막지 않는다. 저장값이 깨져 있으면 빈 진도로 시작한다.
+localStorage 키 `hamsulab:progress`, 값은 `{"done":["intro","params"],"quizDone":true}`. 전체 항목은 레슨 6개 + 퀴즈 1개 = 7개다(개수는 `lessons.length + 1`로 계산하고 숫자를 직접 쓰지 않는다). 레슨은 「다음」 버튼을 누르면 완료 처리한다. 상태는 완료 / 열림 두 가지다. 레슨과 최종 퀴즈는 원하는 순서로 들어갈 수 있고 잠김 표시는 없다(2026-12-07 사용자 결정). 저장값이 깨져 있으면 빈 진도로 시작한다.
 
 ## 구글시트 전송
 
 - 주소: `import.meta.env.VITE_SHEET_URL`
 - 요청: `fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })`. `text/plain`이라야 브라우저가 사전 요청(preflight)을 보내지 않아 Apps Script에서 CORS 오류가 나지 않는다.
-- payload: `{ "answers": ["8", "6, None", "반가워 철수", "def f(a=1, b)", "1 2"], "score": 80 }`. `answers`는 사용자가 고른 보기의 글자 그대로, `score`는 0~100. 제출 시각은 Apps Script가 서버에서 찍는다.
-- 시트 열: 제출시각 | Q1 | Q2 | Q3 | Q4 | Q5 | 점수
-- 주소가 비어 있거나 전송에 실패해도 결과 화면은 보여 준다. 저장 표시만 "저장하지 못했어요"로 바꾼다. 이름·학번 같은 개인 정보는 보내지 않는다.
+- payload: `{ "studentId": "20261234", "name": "홍길동", "dept": "컴퓨터공학과", "scores": [20, 0, 20, 20, 20], "score": 80, "comments": ["그림이 이해하기 쉬웠어요", "실습 칸이 좋았어요"] }`. `scores`는 문항별 점수(정답 20, 오답 0), `score`는 합계. 제출 시각은 Apps Script가 서버에서 찍는다(한국 시간, 날짜와 시간 모두).
+- 시트 열: 제출시각 | 학번 | 이름 | 학과 | Q1 | Q2 | Q3 | Q4 | Q5 | 총점 | 코멘트1 | 코멘트2
+- 학번처럼 사용자가 입력한 글자는 시트에서 수식으로 해석되지 않게 저장한다(`=`, `+`, `-`, `@`로 시작하면 앞에 `'`를 붙인다).
+- 길이 한도: 학번·이름·학과 50자, 코멘트 500자. 화면 입력칸의 `maxLength`와 Code.gs의 검사가 같은 숫자를 쓴다(다르면 저장이 조용히 실패한다).
+- 주소가 비어 있거나 전송에 실패해도 결과 화면은 보여 준다. 저장 표시만 "저장하지 못했어요"로 바꾼다.
 
 ## 디자인 토큰
 
@@ -139,4 +150,4 @@ localStorage 키 `hamsulab:progress`, 값은 `{"done":["intro","params"],"quizDo
 
 ## 하지 않을 것
 
-로그인, 이름·학번 입력, 강의 범위 밖 내용(가변인자, lambda, 전역/지역 변수 등), 프로그래머스 이름·로고·디자인 복제, 일정 관리.
+로그인, 강의 범위 밖 내용(가변인자, lambda, 전역/지역 변수 등), 프로그래머스 이름·로고·디자인 복제, 일정 관리.

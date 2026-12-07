@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
-import { CodeBlock, CodeHeader, ProgressBar, StatusIcon } from '../components/ui.jsx'
+import { CodeBlock, CodeHeader, FlowVisual, ProgressBar, StatusIcon } from '../components/ui.jsx'
 import { lessons } from '../data/lessons.js'
 import { markLessonDone, QUIZ_ID } from '../lib/progress.js'
 import { isPythonLoaded, runPython } from '../lib/python.js'
@@ -69,6 +69,7 @@ export default function Lesson({ status, progress, setProgress }) {
               </p>
             ))}
             {s.code && <CodeBlock code={s.code} />}
+            {s.visual && <FlowVisual visual={s.visual} />}
             {s.tip && (
               <div className="tip">
                 <p className="subheadline semibold blue">{s.tip.title}</p>

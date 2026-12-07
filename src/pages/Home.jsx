@@ -38,7 +38,7 @@ export default function Home({ status }) {
             처음부터 차근차근
           </h1>
           <p className="callout secondary">
-            매개변수부터 swap까지, 짧은 레슨 5개와 최종 퀴즈로
+            매개변수부터 리스트·딕셔너리까지, 짧은 레슨 {lessons.length}개와 최종 퀴즈로
             <br className="desktop-only" /> 함수의 기본을 익혀요. 레슨마다 코드를 직접 실행해볼 수 있어요.
           </p>
         </div>
