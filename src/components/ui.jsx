@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import done from '../assets/status-done.svg'
 import current from '../assets/status-current.svg'
@@ -44,8 +44,9 @@ export function CodeHeader() {
   )
 }
 
-// typing이면 화면에 들어올 때 한 번 줄 순서대로 쳐지듯 나타난다.
-// 전체 코드는 처음부터 DOM에 있고(낭독·복사 가능), clip-path로 보이는 것만 가린다.
+// typing이면 화면에 들어올 때 한 번 글자 순서대로 쳐지듯 나타난다.
+// 글자마다 span을 두고 자기 차례에 opacity를 켠다(글꼴 폭과 무관). 자리는 처음부터 다 차지한다.
+// 낭독기는 숨긴 원문을 한 번에 읽고, 복사는 보이는 글자 묶음(원문과 같음)에서 된다.
 export function CodeBlock({ code, typing = false }) {
   const [ref, phase] = useInView(typing)
   if (!typing) {
@@ -58,23 +59,24 @@ export function CodeBlock({ code, typing = false }) {
       </div>
     )
   }
-  const { lines } = typingPlan(code)
+  const { chars, order, perChar } = typingPlan(code)
   return (
-    <div ref={ref} className={`code code--typing code--${phase}`}>
+    <div ref={ref} className={`code code--typing code--${phase}`} style={{ '--per-char': `${perChar}ms` }}>
       <CodeHeader />
       <pre className="code__body">
         <code>
-          {lines.map((l, i) => (
-            <Fragment key={i}>
-              {i > 0 && '\n'}
-              <span
-                className="code__line"
-                style={{ '--steps': Math.max(l.text.length, 1), '--delay': `${l.delay}ms`, '--dur': `${l.dur}ms` }}
-              >
-                {l.text}
-              </span>
-            </Fragment>
-          ))}
+          <span className="visually-hidden code__sr">{code}</span>
+          <span aria-hidden="true">
+            {chars.map((c, i) =>
+              order[i] === null ? (
+                c
+              ) : (
+                <span key={i} className="code__ch" style={{ '--i': order[i] }}>
+                  {c}
+                </span>
+              ),
+            )}
+          </span>
         </code>
       </pre>
     </div>

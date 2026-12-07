@@ -94,11 +94,19 @@ describe('lastErrorLine', () => {
 })
 
 describe('typingPlan', () => {
-  it('줄 순서대로 이어서 시작하고, 짧은 코드는 글자당 35ms', () => {
-    const { lines, total } = typingPlan('ab\n\ncd')
-    expect(lines.map((l) => l.delay)).toEqual([0, 70, 70])
-    expect(lines.map((l) => l.dur)).toEqual([70, 0, 70])
+  it('짧은 코드는 글자당 35ms, 줄바꿈은 시간을 쓰지 않는다', () => {
+    const { chars, order, perChar, total } = typingPlan('ab\n\ncd')
+    expect(chars).toEqual(['a', 'b', '\n', '\n', 'c', 'd'])
+    expect(order).toEqual([0, 1, null, null, 2, 3])
+    expect(perChar).toBe(35)
     expect(total).toBe(140)
+  })
+  it('한글·이모지도 글자 단위로 나누고, 이어 붙이면 원문과 같다', () => {
+    const code = '    print("안녕 👍🏽")\n# 끝'
+    const { chars } = typingPlan(code)
+    expect(chars.join('')).toBe(code)
+    expect(chars).toContain('👍🏽')
+    expect(chars).toContain('안')
   })
   it('긴 코드도 정해진 시간 안에 끝난다', () => {
     expect(typingPlan('x'.repeat(5000)).total).toBe(TYPING_TOTAL_MS)

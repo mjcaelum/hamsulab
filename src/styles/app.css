@@ -895,22 +895,23 @@ img.option__radio { animation: pop 160ms var(--ease-out); }
   .flow--play .flow__arrow { animation-name: draw-y; }
 }
 
-/* 코드 타이핑: 줄마다 왼쪽부터 글자 수만큼 끊어서 드러낸다(고정폭 글꼴이라 한 칸 = 한 글자).
-   clip-path는 자리를 바꾸지 않아 아래 내용이 밀리지 않는다.
-   가리는 것은 재생 전(wait)과 재생 중뿐이고, 끝나면 원래 모습이다. */
-.code__line { display: inline-block; }
-.code--wait .code__line { clip-path: inset(0 100% 0 0); }
-@keyframes type {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0 0 0 0); }
+/* 코드 타이핑: 글자마다 자기 차례(--i × 글자당 시간)에 opacity를 켠다.
+   opacity는 자리를 바꾸지 않아 아래 내용이 밀리지 않는다.
+   가리는 것은 재생 전(wait)과 재생 중뿐이고, 움직임 줄이기 설정이면 처음부터 다 보인다. */
+.code__sr { user-select: none; } /* 복사할 때 원문이 두 번 들어가지 않게 */
+.visually-hidden.code__sr { white-space: pre; } /* .visually-hidden의 nowrap이 줄바꿈·들여쓰기를 지우지 않게 */
+@keyframes type-on {
+  from { opacity: 0; }
 }
-.code--play .code__line {
-  animation: type var(--dur) steps(var(--steps), end) var(--delay) backwards;
+@media (prefers-reduced-motion: no-preference) {
+  .code--wait .code__ch { opacity: 0; }
+  .code--play .code__ch {
+    animation: type-on 1ms steps(1) backwards;
+    animation-delay: calc(var(--i) * var(--per-char));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .code--wait .code__line { clip-path: none; }
-  .code--play .code__line { animation: none; }
   /* 코드가 바로 보이므로 그림도 타이핑을 기다리지 않는다 */
   .flow--play .flow__part { animation-delay: calc(var(--step) * var(--flow-step)); }
 }
